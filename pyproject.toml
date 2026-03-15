@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygate"
+version = "1.0.0"
+description = "PyGate — Production-grade OpenAI-compatible AI Gateway"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]",
+    "gunicorn",
+    "httpx[http2]>=0.27",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg",
+    "alembic",
+    "redis[hiredis]>=5.0",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "structlog",
+    "python-dotenv",
+    "pyyaml",
+    "cryptography",
+]
+
+[project.optional-dependencies]
+guardrails = [
+    "presidio-analyzer",
+    "presidio-anonymizer",
+]
+observability = [
+    "opentelemetry-sdk",
+    "opentelemetry-api",
+    "opentelemetry-exporter-otlp",
+    "opentelemetry-instrumentation-fastapi",
+    "prometheus-fastapi-instrumentator",
+]
+all = [
+    "pygate[guardrails,observability]",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.23",
+    "httpx",
+    "respx",
+    "fakeredis[lua]>=2.21",
+    "coverage",
+    "ruff",
+    "aiosqlite",
+]
+
+[tool.setuptools.packages.find]
+include = ["pygate*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
