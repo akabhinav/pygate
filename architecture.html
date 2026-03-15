@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyGate AI Gateway &mdash; Architecture</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181b24;
+    --surface2: #1e2230;
+    --border: #2a2f3e;
+    --text: #e2e4ea;
+    --text-muted: #8b8fa4;
+    --accent: #6c63ff;
+    --accent2: #00d2ff;
+    --green: #2ecc71;
+    --orange: #f39c12;
+    --red: #e74c3c;
+    --pink: #e84393;
+    --teal: #00b894;
+    --blue: #0984e3;
+    --yellow: #fdcb6e;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+    background: linear-gradient(135deg, #0f1117 0%, #1a1d2e 50%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(108,99,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .hero .subtitle {
+    font-size: 1.15rem;
+    color: var(--text-muted);
+    max-width: 640px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .badge-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-bottom: 24px;
+  }
+  section { margin-bottom: 56px; }
+
+  /* ── Flow Diagram ── */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    padding: 20px 0;
+    position: relative;
+  }
+  .flow-step {
+    flex: 1;
+    min-width: 160px;
+    max-width: 220px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .flow-step .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .flow-step h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .flow-step p {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    color: var(--accent);
+    font-size: 1.4rem;
+    z-index: 0;
+  }
+
+  /* ── Cards Grid ── */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .card.accent::before  { background: var(--accent); }
+  .card.green::before   { background: var(--green); }
+  .card.orange::before  { background: var(--orange); }
+  .card.red::before     { background: var(--red); }
+  .card.pink::before    { background: var(--pink); }
+  .card.teal::before    { background: var(--teal); }
+  .card.blue::before    { background: var(--blue); }
+  .card.yellow::before  { background: var(--yellow); }
+
+  .card h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card .card-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .card ul li {
+    font-size: 0.82rem;
+    padding: 5px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card ul li:first-child { border-top: none; }
+  .card ul li code {
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--accent2);
+  }
+
+  /* ── Provider Cards ── */
+  .provider-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .provider-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .provider-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .provider-card h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .provider-card .models {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── File Tree ── */
+  .file-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--text-muted);
+  }
+  .file-tree .dir { color: var(--accent); font-weight: 600; }
+  .file-tree .file { color: var(--text); }
+  .file-tree .comment { color: #555a6e; font-style: italic; }
+
+  /* ── Endpoint Table ── */
+  .endpoint-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: 0.85rem;
+  }
+  .endpoint-table th {
+    background: var(--surface2);
+    text-align: left;
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .endpoint-table td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .endpoint-table tr:last-child td { border-bottom: none; }
+  .endpoint-table .method {
+    font-weight: 700;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.78rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    min-width: 50px;
+    text-align: center;
+  }
+  .method-get  { background: rgba(46,204,113,0.15); color: var(--green); }
+  .method-post { background: rgba(108,99,255,0.15); color: var(--accent); }
+  .endpoint-table .path {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--accent2);
+  }
+
+  /* ── Infra Diagram ── */
+  .infra-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+  }
+  .infra-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 32px;
+    text-align: center;
+    min-width: 160px;
+    transition: transform 0.2s;
+  }
+  .infra-box:hover { transform: translateY(-2px); }
+  .infra-box .infra-icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+  .infra-box h4 { font-size: 0.95rem; font-weight: 700; }
+  .infra-box p { font-size: 0.78rem; color: var(--text-muted); }
+  .infra-connector {
+    display: flex;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 1.4rem;
+    padding: 4px 0;
+  }
+
+  /* ── Tech Stack Tags ── */
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .tag {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  /* ── Stats ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    margin: 30px 0;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-box .stat-val {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-box .stat-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── Guardrail Flow ── */
+  .guardrail-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 16px 0;
+  }
+  .gf-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    min-width: 140px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .gf-box h5 { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+  .gf-box p { font-size: 0.72rem; color: var(--text-muted); }
+  .gf-box.input-g { border-color: var(--orange); }
+  .gf-box.input-g h5 { color: var(--orange); }
+  .gf-box.output-g { border-color: var(--teal); }
+  .gf-box.output-g h5 { color: var(--teal); }
+  .gf-box.llm-box { border-color: var(--accent); background: rgba(108,99,255,0.08); }
+  .gf-box.llm-box h5 { color: var(--accent); }
+  .gf-arrow {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 2rem; }
+    .flow { flex-direction: column; align-items: center; }
+    .flow-arrow { transform: rotate(90deg); width: auto; min-width: auto; padding: 4px 0; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .guardrail-flow { flex-direction: column; }
+    .gf-arrow { transform: rotate(90deg); }
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+<header class="hero">
+  <h1>PyGate AI Gateway</h1>
+  <p class="subtitle">Production-grade, OpenAI-compatible AI Gateway proxy in Python. Multi-provider routing, virtual key auth, guardrails, observability &mdash; all async-first.</p>
+  <div class="badge-row">
+    <span class="badge"><span class="dot" style="background:var(--green)"></span> Python 3.12</span>
+    <span class="badge"><span class="dot" style="background:var(--accent)"></span> FastAPI</span>
+    <span class="badge"><span class="dot" style="background:var(--orange)"></span> Async-First</span>
+    <span class="badge"><span class="dot" style="background:var(--teal)"></span> Plugin Architecture</span>
+    <span class="badge"><span class="dot" style="background:var(--pink)"></span> Config-Driven</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════ STATS ═══════════════════════════ -->
+<div class="container">
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val">108</div><div class="stat-label">Source Files</div></div>
+    <div class="stat-box"><div class="stat-val">8,765</div><div class="stat-label">Lines of Code</div></div>
+    <div class="stat-box"><div class="stat-val">4</div><div class="stat-label">LLM Providers</div></div>
+    <div class="stat-box"><div class="stat-val">7</div><div class="stat-label">Guardrails</div></div>
+    <div class="stat-box"><div class="stat-val">21</div><div class="stat-label">API Endpoints</div></div>
+    <div class="stat-box"><div class="stat-val">135</div><div class="stat-label">Tests Passing</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ REQUEST FLOW ═══════════════════════════ -->
+<div class="container">
+  <section>
+    <h2 class="section-title">&#9889; Request Lifecycle</h2>
+    <p class="section-desc">Every request travels through a deterministic pipeline &mdash; auth, rate limiting, budget, guardrails, routing, and cost tracking.</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <h4>Client Request</h4>
+        <p>OpenAI-compatible HTTP/REST call from any SDK, agent, or CLI</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <h4>Middleware</h4>
+        <p>Security headers, logging, auth extraction, request ID</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <h4>Auth &amp; Rate Limit</h4>
+        <p>Virtual key validation, Redis sliding window RPM/TPM check</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <h4>Budget Check</h4>
+        <p>Per-key/user/team spend enforcement against max budget</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <h4>Input Guardrails</h4>
+        <p>PII masking, prompt injection detection, topic blocking</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <h4>Router</h4>
+        <p>Load balance + fallback across providers with retries</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">7</div>
+        <h4>Provider</h4>
+        <p>Transform, call upstream LLM, normalize response</p>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step">
+        <div class="step-num">8</div>
+        <h4>Output Guard &amp; Log</h4>
+        <p>Post-response guardrails, cost tracking, metrics</p>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ CORE MODULES ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128736; Core Architecture Modules</h2>
+    <p class="section-desc">Each module is a self-contained domain with clear interfaces. No concrete dependencies cross domain boundaries.</p>
+
+    <div class="grid-3">
+      <!-- Config -->
+      <div class="card accent">
+        <h3>&#9881; Config</h3>
+        <div class="card-sub">pygate/config/</div>
+        <ul>
+          <li><code>settings.py</code> Pydantic BaseSettings &mdash; all env vars</li>
+          <li><code>gateway_config.py</code> YAML loader for models, guardrails, routing</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">pydantic-settings</span>
+          <span class="tag">PyYAML</span>
+          <span class="tag">.env</span>
+        </div>
+      </div>
+
+      <!-- Auth -->
+      <div class="card green">
+        <h3>&#128273; Auth &amp; Keys</h3>
+        <div class="card-sub">pygate/core/auth.py</div>
+        <ul>
+          <li><code>KeyContext</code> Per-request security context model</li>
+          <li><code>validate_key()</code> Master key &rarr; Redis cache &rarr; Postgres</li>
+          <li><code>get_key_context()</code> FastAPI dependency injection</li>
+          <li>SHA-256 key hashing &mdash; never store plaintext</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">SHA-256</span>
+          <span class="tag">AES-256-GCM</span>
+          <span class="tag">Redis cache</span>
+        </div>
+      </div>
+
+      <!-- Rate Limiter -->
+      <div class="card orange">
+        <h3>&#9201; Rate Limiter</h3>
+        <div class="card-sub">pygate/core/rate_limiter.py</div>
+        <ul>
+          <li><code>SLIDING_WINDOW_LUA</code> Atomic Redis Lua script</li>
+          <li><code>check_rate_limit()</code> RPM + TPM enforcement</li>
+          <li>Sorted sets with 60s sliding window</li>
+          <li>Zero race conditions via Lua atomicity</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">Redis Lua</span>
+          <span class="tag">Sorted Sets</span>
+          <span class="tag">Sliding Window</span>
+        </div>
+      </div>
+
+      <!-- Budget Manager -->
+      <div class="card red">
+        <h3>&#128176; Budget Manager</h3>
+        <div class="card-sub">pygate/core/budget_manager.py</div>
+        <ul>
+          <li><code>check_budget()</code> Pre-call spend enforcement</li>
+          <li><code>increment_spend()</code> Redis + Postgres dual write</li>
+          <li>Per-key, per-user, per-team budget caps</li>
+          <li>Daily / weekly / monthly budget durations</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">INCRBYFLOAT</span>
+          <span class="tag">Decimal precision</span>
+        </div>
+      </div>
+
+      <!-- Cost Calculator -->
+      <div class="card pink">
+        <h3>&#128178; Cost Calculator</h3>
+        <div class="card-sub">pygate/core/cost_calculator.py</div>
+        <ul>
+          <li><code>calculate_spend()</code> Input + output token pricing</li>
+          <li><code>load_price_map()</code> JSON price map loader</li>
+          <li>16 model prices across 4 providers</li>
+          <li>8-decimal precision with Decimal arithmetic</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">model_prices.json</span>
+          <span class="tag">Decimal</span>
+        </div>
+      </div>
+
+      <!-- Token Counter -->
+      <div class="card teal">
+        <h3>&#128290; Token Counter</h3>
+        <div class="card-sub">pygate/core/token_counter.py</div>
+        <ul>
+          <li><code>estimate_tokens()</code> Pre-call token estimation</li>
+          <li>~4 chars/token heuristic for speed</li>
+          <li>Handles text, arrays, and image parts</li>
+          <li>Per-message and per-request overhead</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">Heuristic</span>
+          <span class="tag">Pre-call</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ PROVIDERS ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#127760; Provider Adapters</h2>
+    <p class="section-desc">Plugin-based provider system. Adding provider #101 means creating one adapter + one transformer &mdash; zero existing code changes.</p>
+
+    <div class="grid-4">
+      <div class="provider-card">
+        <div class="provider-icon" style="background:rgba(46,204,113,0.15); color:var(--green);">O</div>
+        <h4>OpenAI</h4>
+        <div class="models">gpt-4o &middot; gpt-4o-mini<br>gpt-4-turbo &middot; gpt-3.5-turbo<br>text-embedding-3-*</div>
+        <div class="tag-row" style="justify-content:center; margin-top:10px;">
+          <span class="tag">Bearer auth</span>
+          <span class="tag">SSE native</span>
+        </div>
+      </div>
+
+      <div class="provider-card">
+        <div class="provider-icon" style="background:rgba(232,67,147,0.15); color:var(--pink);">A</div>
+        <h4>Anthropic</h4>
+        <div class="models">claude-sonnet-4<br>claude-haiku-4.5<br>claude-opus-4</div>
+        <div class="tag-row" style="justify-content:center; margin-top:10px;">
+          <span class="tag">x-api-key</span>
+          <span class="tag">Messages API</span>
+        </div>
+      </div>
+
+      <div class="provider-card">
+        <div class="provider-icon" style="background:rgba(249,156,18,0.15); color:var(--orange);">B</div>
+        <h4>AWS Bedrock</h4>
+        <div class="models">anthropic.claude-3-*<br>amazon.titan-*<br>meta.llama-*</div>
+        <div class="tag-row" style="justify-content:center; margin-top:10px;">
+          <span class="tag">SigV4</span>
+          <span class="tag">Converse API</span>
+        </div>
+      </div>
+
+      <div class="provider-card">
+        <div class="provider-icon" style="background:rgba(9,132,227,0.15); color:var(--blue);">G</div>
+        <h4>Google Gemini</h4>
+        <div class="models">gemini-1.5-pro<br>gemini-1.5-flash<br>gemini-2.0-flash</div>
+        <div class="tag-row" style="justify-content:center; margin-top:10px;">
+          <span class="tag">API key</span>
+          <span class="tag">generateContent</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Provider Architecture -->
+    <div style="margin-top: 24px;">
+      <div class="card accent">
+        <h3>&#128268; Plugin Architecture</h3>
+        <div class="card-sub">pygate/providers/</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 12px;">
+          <div>
+            <strong style="color: var(--accent2); font-size: 0.85rem;">base.py &mdash; Abstract Interface</strong>
+            <ul style="margin-top:6px;">
+              <li><code>chat_completion()</code></li>
+              <li><code>chat_completion_stream()</code></li>
+              <li><code>embedding()</code></li>
+              <li><code>estimate_tokens()</code></li>
+              <li><code>get_model_info()</code></li>
+            </ul>
+          </div>
+          <div>
+            <strong style="color: var(--accent2); font-size: 0.85rem;">registry.py &mdash; Plugin Registry</strong>
+            <ul style="margin-top:6px;">
+              <li><code>@register_provider("name")</code></li>
+              <li><code>get_provider(name)</code></li>
+              <li><code>list_providers()</code></li>
+              <li>Zero-touch registration via decorator</li>
+            </ul>
+          </div>
+          <div>
+            <strong style="color: var(--accent2); font-size: 0.85rem;">*/transformer.py &mdash; Normalisation</strong>
+            <ul style="margin-top:6px;">
+              <li><code>to_provider_request()</code></li>
+              <li><code>from_provider_response()</code></li>
+              <li><code>from_provider_stream_chunk()</code></li>
+              <li>OpenAI &harr; Provider format</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ ROUTER ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128268; Router &amp; Load Balancer</h2>
+    <p class="section-desc">Intelligent request routing with health tracking, multiple strategies, and automatic fallback chains.</p>
+
+    <div class="grid-3">
+      <div class="card blue">
+        <h3>&#9878; Load Balancer</h3>
+        <div class="card-sub">pygate/router/load_balancer.py</div>
+        <ul>
+          <li><code>LEAST_LATENCY</code> Select lowest EMA latency</li>
+          <li><code>ROUND_ROBIN</code> Atomic Redis or in-memory counter</li>
+          <li><code>WEIGHTED</code> Weighted random selection</li>
+          <li><code>RANDOM</code> Uniform random choice</li>
+        </ul>
+      </div>
+
+      <div class="card orange">
+        <h3>&#128260; Fallback Handler</h3>
+        <div class="card-sub">pygate/router/fallback.py</div>
+        <ul>
+          <li>Primary &rarr; fallback chain execution</li>
+          <li>Per-deployment retry with exponential backoff</li>
+          <li>Rate limit: mark unhealthy, skip retries</li>
+          <li>Timeout: retry up to max_retries</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h3>&#128218; Model Registry</h3>
+        <div class="card-sub">pygate/router/model_registry.py</div>
+        <ul>
+          <li><code>ModelDeployment</code> dataclass with health state</li>
+          <li>EMA latency tracking (alpha=0.3)</li>
+          <li>Cooldown recovery for unhealthy deployments</li>
+          <li>Config-driven model list with hot reload</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ GUARDRAILS ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128737; Guardrail System</h2>
+    <p class="section-desc">Async parallel guardrail pipeline with plugin architecture. Actions: block / mask / flag / log.</p>
+
+    <!-- Guardrail Flow -->
+    <div class="guardrail-flow">
+      <div class="gf-box" style="border-color: var(--text-muted);">
+        <h5>Incoming Request</h5>
+        <p>User prompt + context</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box input-g">
+        <h5>PII Detection</h5>
+        <p>Mask SSN, email, cards</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box input-g">
+        <h5>Prompt Injection</h5>
+        <p>Jailbreak detection</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box input-g">
+        <h5>Topic Policy</h5>
+        <p>Block unsafe content</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box llm-box">
+        <h5>LLM Provider</h5>
+        <p>Router + Adapter</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box output-g">
+        <h5>Output Toxicity</h5>
+        <p>Block harmful output</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box output-g">
+        <h5>Output PII Scan</h5>
+        <p>Catch leaked PII</p>
+      </div>
+      <div class="gf-arrow">&rarr;</div>
+      <div class="gf-box" style="border-color: var(--green);">
+        <h5 style="color: var(--green);">Response</h5>
+        <p>Sanitized, safe output</p>
+      </div>
+    </div>
+
+    <!-- Guardrail Cards -->
+    <div class="grid-4" style="margin-top: 24px;">
+      <div class="card orange">
+        <h3>&#128274; Presidio PII</h3>
+        <div class="card-sub">builtin/presidio_pii.py</div>
+        <ul>
+          <li>Microsoft Presidio integration</li>
+          <li>Per-entity BLOCK or MASK config</li>
+          <li>Credit cards, SSN, email, phone</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h3>&#128737; Prompt Injection</h3>
+        <div class="card-sub">builtin/prompt_injection.py</div>
+        <ul>
+          <li>7 default jailbreak regex patterns</li>
+          <li>Custom patterns via config</li>
+          <li>Case-insensitive matching</li>
+        </ul>
+      </div>
+      <div class="card pink">
+        <h3>&#128683; Keyword Filter</h3>
+        <div class="card-sub">builtin/keyword_filter.py</div>
+        <ul>
+          <li>Configurable block word list</li>
+          <li>Input and output scanning</li>
+          <li>BLOCK or FLAG on match</li>
+        </ul>
+      </div>
+      <div class="card teal">
+        <h3>&#128226; Topic Blocker</h3>
+        <div class="card-sub">builtin/topic_blocker.py</div>
+        <ul>
+          <li>Keyword-based topic matching</li>
+          <li>Sub-millisecond latency</li>
+          <li>Configurable topic list</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Integrations -->
+    <div style="margin-top: 16px;">
+      <div class="card accent">
+        <h3>&#127793; External Integrations</h3>
+        <div class="card-sub">guardrails/integrations/</div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; margin-top:8px;">
+          <div><code>aporia.py</code> &mdash; Aporia Guardrails API</div>
+          <div><code>lakera.py</code> &mdash; Lakera Guard (injection, PII, toxicity)</div>
+          <div><code>bedrock_guard.py</code> &mdash; AWS Bedrock Guardrails + SigV4</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ API ENDPOINTS ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128268; API Endpoints</h2>
+    <p class="section-desc">100% OpenAI-compatible drop-in proxy plus management endpoints for keys, users, teams, spend, and guardrails.</p>
+
+    <div class="grid-2">
+      <div>
+        <h4 style="margin-bottom: 12px; color: var(--accent2);">OpenAI-Compatible</h4>
+        <table class="endpoint-table">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/v1/chat/completions</td><td>Chat completions (stream + non-stream)</td></tr>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/v1/embeddings</td><td>Text embeddings</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/v1/models</td><td>List available models</td></tr>
+          </tbody>
+        </table>
+
+        <h4 style="margin: 20px 0 12px; color: var(--accent2);">Health</h4>
+        <table class="endpoint-table">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/health</td><td>Health check</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/health/liveliness</td><td>Liveness probe</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/health/readiness</td><td>Readiness probe</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h4 style="margin-bottom: 12px; color: var(--accent2);">Key Management</h4>
+        <table class="endpoint-table">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/key/generate</td><td>Create virtual key</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/key/info</td><td>Get key metadata</td></tr>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/key/update</td><td>Update key config</td></tr>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/key/delete</td><td>Block &amp; invalidate key</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/key/list</td><td>List keys (admin)</td></tr>
+          </tbody>
+        </table>
+
+        <h4 style="margin: 20px 0 12px; color: var(--accent2);">User / Team / Spend</h4>
+        <table class="endpoint-table">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/user/new</td><td>Create user</td></tr>
+            <tr><td><span class="method method-post">POST</span></td><td class="path">/team/new</td><td>Create team</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/spend/logs</td><td>Query spend logs</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/spend/report</td><td>Aggregated report</td></tr>
+            <tr><td><span class="method method-get">GET</span></td><td class="path">/guardrails/list</td><td>List guardrails</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ MIDDLEWARE ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128736; Middleware Stack</h2>
+    <p class="section-desc">Ordered middleware chain &mdash; outermost runs first. Security headers on every response.</p>
+
+    <div class="grid-4">
+      <div class="card red">
+        <h3>&#128274; Security Headers</h3>
+        <div class="card-sub">middleware/security_headers.py</div>
+        <ul>
+          <li>HSTS, CSP, X-Frame-Options</li>
+          <li>No-sniff, no-referrer</li>
+          <li>Strip server header</li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <h3>&#128203; Logging</h3>
+        <div class="card-sub">middleware/logging_middleware.py</div>
+        <ul>
+          <li>Request ID generation</li>
+          <li>Structured JSON logging</li>
+          <li>Latency tracking</li>
+        </ul>
+      </div>
+      <div class="card orange">
+        <h3>&#9201; Rate Limit</h3>
+        <div class="card-sub">middleware/rate_limit_middleware.py</div>
+        <ul>
+          <li>X-RateLimit-* headers</li>
+          <li>RPM/TPM remaining</li>
+          <li>Global request limits</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h3>&#128273; Auth</h3>
+        <div class="card-sub">middleware/auth_middleware.py</div>
+        <ul>
+          <li>Bearer token extraction</li>
+          <li>Public path bypass</li>
+          <li>Key stored in request state</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ OBSERVABILITY ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128200; Observability</h2>
+    <p class="section-desc">Full observability stack: Prometheus metrics, OpenTelemetry tracing, structured JSON logging.</p>
+
+    <div class="grid-3">
+      <div class="card teal">
+        <h3>&#128202; Prometheus Metrics</h3>
+        <div class="card-sub">observability/metrics.py</div>
+        <ul>
+          <li><code>pygate_requests_total</code> Counter by model/provider/status</li>
+          <li><code>pygate_request_duration_seconds</code> Latency histogram</li>
+          <li><code>pygate_tokens_total</code> Input/output token counters</li>
+          <li><code>pygate_spend_dollars_total</code> Spend by model/team</li>
+          <li><code>pygate_guardrail_triggers_total</code> Guardrail actions</li>
+          <li><code>pygate_rate_limit_hits_total</code> Rate limit events</li>
+        </ul>
+      </div>
+
+      <div class="card blue">
+        <h3>&#128269; OpenTelemetry Tracing</h3>
+        <div class="card-sub">observability/tracing.py</div>
+        <ul>
+          <li><code>llm.call</code> spans with model, provider, tokens</li>
+          <li>OTLP gRPC exporter</li>
+          <li>OpenInference LLM semantic conventions</li>
+          <li>Configurable via OTEL_EXPORTER_OTLP_ENDPOINT</li>
+        </ul>
+      </div>
+
+      <div class="card accent">
+        <h3>&#128203; Structured Logging</h3>
+        <div class="card-sub">observability/logging.py</div>
+        <ul>
+          <li>structlog JSON renderer</li>
+          <li>Context variables (request_id, model)</li>
+          <li>ISO timestamps, stack traces</li>
+          <li>Never logs raw API keys or message content</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ DATABASE ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128451; Database Layer</h2>
+    <p class="section-desc">SQLAlchemy 2.0 async ORM with Alembic migrations. PostgreSQL 15+ for persistence, Redis for caching &amp; rate limiting.</p>
+
+    <div class="grid-2">
+      <div class="card accent">
+        <h3>&#128451; ORM Models</h3>
+        <div class="card-sub">pygate/db/models.py</div>
+        <ul>
+          <li><code>LiteLLMVirtualKey</code> API keys with budget, rate limits, guardrails</li>
+          <li><code>LiteLLMUserTable</code> Users with spend tracking, roles</li>
+          <li><code>LiteLLMTeamTable</code> Teams with shared budgets, models</li>
+          <li><code>LiteLLMSpendLog</code> Per-request spend records with full context</li>
+          <li><code>LiteLLMModelDeployment</code> Model configurations (encrypted)</li>
+          <li><code>LiteLLMAuditLog</code> Admin action audit trail</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h3>&#128194; Repositories</h3>
+        <div class="card-sub">pygate/db/repositories/</div>
+        <ul>
+          <li><code>key_repo.py</code> CRUD + increment_spend, soft-delete</li>
+          <li><code>user_repo.py</code> CRUD + increment_spend</li>
+          <li><code>team_repo.py</code> CRUD + increment_spend</li>
+          <li><code>spend_repo.py</code> Log spend, filter logs, aggregate reports</li>
+        </ul>
+        <div class="tag-row">
+          <span class="tag">SQLAlchemy 2.0</span>
+          <span class="tag">asyncpg</span>
+          <span class="tag">Alembic</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ INFRASTRUCTURE ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128230; Infrastructure &amp; Deployment</h2>
+    <p class="section-desc">Docker Compose stack with Gunicorn + Uvicorn workers, PostgreSQL, Redis, and Prometheus.</p>
+
+    <div class="infra-row">
+      <div class="infra-box">
+        <div class="infra-icon">&#128187;</div>
+        <h4>Apps &amp; SDKs</h4>
+        <p>OpenAI-compatible clients</p>
+      </div>
+      <div class="infra-box">
+        <div class="infra-icon">&#129302;</div>
+        <h4>AI Agents</h4>
+        <p>LangChain, AutoGen</p>
+      </div>
+      <div class="infra-box">
+        <div class="infra-icon">&#128295;</div>
+        <h4>Dev Tools</h4>
+        <p>IDE plugins, CLIs</p>
+      </div>
+    </div>
+
+    <div class="infra-connector">&#8595; HTTP / REST &#8595;</div>
+
+    <div style="max-width: 720px; margin: 0 auto;">
+      <div class="card accent" style="text-align: center; padding: 32px;">
+        <h3 style="justify-content: center; font-size: 1.3rem;">&#9889; PyGate AI Gateway</h3>
+        <p style="color: var(--text-muted); margin: 8px 0 16px;">OpenAI-compatible API &middot; 4+ providers &middot; Virtual keys</p>
+        <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+          <span class="tag" style="background: rgba(46,204,113,0.15); border-color: var(--green); color: var(--green);">Auth &amp; Keys</span>
+          <span class="tag" style="background: rgba(249,156,18,0.15); border-color: var(--orange); color: var(--orange);">Rate Limiting</span>
+          <span class="tag" style="background: rgba(231,76,60,0.15); border-color: var(--red); color: var(--red);">Budget Control</span>
+          <span class="tag" style="background: rgba(9,132,227,0.15); border-color: var(--blue); color: var(--blue);">Load Balancer</span>
+          <span class="tag" style="background: rgba(232,67,147,0.15); border-color: var(--pink); color: var(--pink);">Guardrails</span>
+          <span class="tag" style="background: rgba(0,184,148,0.15); border-color: var(--teal); color: var(--teal);">Cost Tracking</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="infra-connector">&#8595; sync &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &#8595; async</div>
+
+    <div class="infra-row">
+      <div class="infra-box" style="border-color: var(--green);">
+        <div class="infra-icon">&#127968;</div>
+        <h4>OpenAI</h4>
+        <p>api.openai.com</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--pink);">
+        <div class="infra-icon">&#129520;</div>
+        <h4>Anthropic</h4>
+        <p>api.anthropic.com</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--orange);">
+        <div class="infra-icon">&#9729;</div>
+        <h4>AWS Bedrock</h4>
+        <p>bedrock-runtime.*</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--blue);">
+        <div class="infra-icon">&#128161;</div>
+        <h4>Google Gemini</h4>
+        <p>generativelanguage.*</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--text-muted);">
+        <div class="infra-icon">&#128642;</div>
+        <h4>PostgreSQL</h4>
+        <p>Keys, users, spend</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--red);">
+        <div class="infra-icon">&#9889;</div>
+        <h4>Redis</h4>
+        <p>Cache, rate limits</p>
+      </div>
+      <div class="infra-box" style="border-color: var(--teal);">
+        <div class="infra-icon">&#128200;</div>
+        <h4>Prometheus</h4>
+        <p>Metrics scraping</p>
+      </div>
+    </div>
+
+    <!-- Docker -->
+    <div class="card blue" style="margin-top: 24px;">
+      <h3>&#128051; Docker Compose Stack</h3>
+      <div class="card-sub">docker-compose.yml</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 12px;">
+        <div>
+          <strong style="color: var(--accent2); font-size: 0.85rem;">pygate</strong>
+          <ul>
+            <li>Gunicorn + 4 Uvicorn workers</li>
+            <li>Port 4000</li>
+            <li>Non-root user</li>
+            <li>Max 10K requests/worker</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--accent2); font-size: 0.85rem;">postgres</strong>
+          <ul>
+            <li>PostgreSQL 15 Alpine</li>
+            <li>Health check with pg_isready</li>
+            <li>Persistent volume</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--accent2); font-size: 0.85rem;">redis</strong>
+          <ul>
+            <li>Redis 7 Alpine</li>
+            <li>256MB max memory</li>
+            <li>allkeys-lru eviction</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: var(--accent2); font-size: 0.85rem;">prometheus</strong>
+          <ul>
+            <li>15s scrape interval</li>
+            <li>Port 9090</li>
+            <li>Auto-discovery of /metrics</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ FILE TREE ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128193; Project Structure</h2>
+    <p class="section-desc">Complete file tree with module descriptions.</p>
+
+    <div class="file-tree"><span class="dir">pygate/</span>
+<span class="dir">&#9500;&#9472;&#9472; pygate/</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; config/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">settings.py</span>              <span class="comment"># Pydantic BaseSettings &mdash; all env vars</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">gateway_config.py</span>         <span class="comment"># YAML config loader</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; api/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">health.py</span>                 <span class="comment"># /health, /liveliness, /readiness</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="dir">v1/</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">chat.py</span>               <span class="comment"># POST /v1/chat/completions</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">embeddings.py</span>         <span class="comment"># POST /v1/embeddings</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">models.py</span>             <span class="comment"># GET  /v1/models</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">keys.py</span>               <span class="comment"># /key/generate, /key/update, /key/delete</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">users.py</span>              <span class="comment"># /user/* endpoints</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">teams.py</span>              <span class="comment"># /team/* endpoints</span>
+&#9474;   &#9474;       &#9500;&#9472;&#9472; <span class="file">spend.py</span>              <span class="comment"># /spend/logs, /spend/report</span>
+&#9474;   &#9474;       &#9492;&#9472;&#9472; <span class="file">guardrails.py</span>         <span class="comment"># /guardrails/list, /guardrails/apply</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; core/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">auth.py</span>                   <span class="comment"># Virtual key validation, master key, JWT</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">rate_limiter.py</span>           <span class="comment"># Redis Lua sliding window RPM/TPM</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">budget_manager.py</span>         <span class="comment"># Per-key/user/team spend enforcement</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">cost_calculator.py</span>        <span class="comment"># Token cost engine</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">token_counter.py</span>          <span class="comment"># Pre-call token estimation</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; providers/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">base.py</span>                   <span class="comment"># Abstract ProviderAdapter interface</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">registry.py</span>               <span class="comment"># Provider plugin registry</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="dir">openai/</span>    <span class="file">adapter.py</span> + <span class="file">transformer.py</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="dir">anthropic/</span> <span class="file">adapter.py</span> + <span class="file">transformer.py</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="dir">bedrock/</span>   <span class="file">adapter.py</span> + <span class="file">transformer.py</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="dir">gemini/</span>    <span class="file">adapter.py</span> + <span class="file">transformer.py</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; router/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">load_balancer.py</span>          <span class="comment"># 4 strategies: round-robin, least-latency, weighted, random</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">fallback.py</span>               <span class="comment"># Fallback chain with retries</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">model_registry.py</span>         <span class="comment"># ModelDeployment registry, health tracking</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; guardrails/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">base.py</span>                   <span class="comment"># Abstract Guardrail interface</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">pipeline.py</span>               <span class="comment"># Async parallel execution</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">registry.py</span>               <span class="comment"># Guardrail plugin registry</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="dir">builtin/</span>   <span class="file">presidio_pii</span> | <span class="file">prompt_injection</span> | <span class="file">keyword_filter</span> | <span class="file">topic_blocker</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="dir">integrations/</span> <span class="file">aporia</span> | <span class="file">lakera</span> | <span class="file">bedrock_guard</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; middleware/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">security_headers.py</span>       <span class="comment"># HSTS, CSP, X-Frame etc.</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">auth_middleware.py</span>        <span class="comment"># Key extraction</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">logging_middleware.py</span>     <span class="comment"># Structured request logging</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">rate_limit_middleware.py</span>  <span class="comment"># Rate limit response headers</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; observability/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">metrics.py</span>                <span class="comment"># Prometheus counters, histograms</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">tracing.py</span>                <span class="comment"># OpenTelemetry spans</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">logging.py</span>                <span class="comment"># structlog JSON config</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">callbacks.py</span>              <span class="comment"># Post-request async hooks</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; db/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">session.py</span>                <span class="comment"># Async SQLAlchemy session factory</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">models.py</span>                 <span class="comment"># 6 ORM models</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="dir">repositories/</span> <span class="file">key_repo</span> | <span class="file">user_repo</span> | <span class="file">team_repo</span> | <span class="file">spend_repo</span>
+&#9474;   <span class="dir">&#9500;&#9472;&#9472; utils/</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">crypto.py</span>                 <span class="comment"># SHA-256, AES-256-GCM encryption</span>
+&#9474;   &#9474;   &#9500;&#9472;&#9472; <span class="file">retry.py</span>                  <span class="comment"># Exponential backoff decorator</span>
+&#9474;   &#9474;   &#9492;&#9472;&#9472; <span class="file">model_prices.py</span>           <span class="comment"># Price map loader</span>
+&#9474;   &#9492;&#9472;&#9472; <span class="file">main.py</span>                       <span class="comment"># App factory, lifespan, middleware registration</span>
+<span class="dir">&#9500;&#9472;&#9472; tests/</span>
+&#9474;   &#9500;&#9472;&#9472; <span class="dir">unit/</span>         <span class="comment"># 14 test files across providers, core, guardrails, router</span>
+&#9474;   &#9500;&#9472;&#9472; <span class="dir">integration/</span>  <span class="comment"># Chat completions, key management, streaming</span>
+&#9474;   &#9492;&#9472;&#9472; <span class="dir">e2e/</span>          <span class="comment"># End-to-end tests</span>
+<span class="dir">&#9500;&#9472;&#9472; config/</span>
+&#9474;   &#9500;&#9472;&#9472; <span class="file">gateway_config.yaml</span>       <span class="comment"># Model list, guardrails, routing config</span>
+&#9474;   &#9492;&#9472;&#9472; <span class="file">prometheus.yml</span>            <span class="comment"># Prometheus scrape config</span>
+&#9500;&#9472;&#9472; <span class="file">model_prices.json</span>             <span class="comment"># Provider x model &rarr; $/token</span>
+&#9500;&#9472;&#9472; <span class="file">Dockerfile</span>                    <span class="comment"># Multi-stage, non-root</span>
+&#9500;&#9472;&#9472; <span class="file">docker-compose.yml</span>            <span class="comment"># PyGate + Postgres + Redis + Prometheus</span>
+&#9500;&#9472;&#9472; <span class="file">pyproject.toml</span>                <span class="comment"># Dependencies, optional extras</span>
+&#9492;&#9472;&#9472; <span class="file">.env.example</span>                  <span class="comment"># Environment variable template</span></div>
+  </section>
+
+<!-- ═══════════════════════════ TECH STACK ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128736; Technology Stack</h2>
+    <div class="grid-3">
+      <div class="card accent">
+        <h3>&#127760; Web &amp; Runtime</h3>
+        <ul>
+          <li><code>FastAPI</code> &ge;0.115 &mdash; web framework</li>
+          <li><code>Uvicorn</code> ASGI server with HTTP/2</li>
+          <li><code>Gunicorn</code> Process manager, 4 workers</li>
+          <li><code>httpx</code> &ge;0.27 &mdash; async HTTP/2 client</li>
+          <li><code>Pydantic v2</code> Validation &amp; settings</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h3>&#128451; Data &amp; Storage</h3>
+        <ul>
+          <li><code>SQLAlchemy 2.0</code> Async ORM</li>
+          <li><code>asyncpg</code> PostgreSQL driver</li>
+          <li><code>Alembic</code> Schema migrations</li>
+          <li><code>redis.asyncio</code> &ge;5.0 Cache &amp; rate limits</li>
+          <li><code>PostgreSQL 15+</code> Persistent store</li>
+        </ul>
+      </div>
+      <div class="card teal">
+        <h3>&#128200; Observability &amp; Security</h3>
+        <ul>
+          <li><code>structlog</code> JSON structured logging</li>
+          <li><code>OpenTelemetry SDK</code> Distributed tracing</li>
+          <li><code>Prometheus</code> Metrics &amp; alerting</li>
+          <li><code>Presidio</code> PII detection</li>
+          <li><code>cryptography</code> AES-256-GCM encryption</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+<!-- ═══════════════════════════ EXTENSIBILITY ═══════════════════════════ -->
+  <section>
+    <h2 class="section-title">&#128268; Extensibility Contracts</h2>
+    <p class="section-desc">Zero existing code changes to add a new provider or guardrail.</p>
+
+    <div class="grid-2">
+      <div class="card green">
+        <h3>Adding Provider #101</h3>
+        <div class="card-sub">Zero existing code changes</div>
+        <ol style="padding-left: 20px; font-size: 0.85rem; line-height: 2;">
+          <li>Create <code>pygate/providers/{name}/adapter.py</code></li>
+          <li>Create <code>pygate/providers/{name}/transformer.py</code></li>
+          <li>Apply <code>@register_provider("{name}")</code> decorator</li>
+          <li>Add entry in <code>model_prices.json</code></li>
+          <li>Add models to <code>gateway_config.yaml</code></li>
+        </ol>
+      </div>
+
+      <div class="card orange">
+        <h3>Adding Guardrail #51</h3>
+        <div class="card-sub">Zero existing code changes</div>
+        <ol style="padding-left: 20px; font-size: 0.85rem; line-height: 2;">
+          <li>Create <code>pygate/guardrails/integrations/{name}.py</code></li>
+          <li>Implement <code>Guardrail</code> ABC (check_input, check_output)</li>
+          <li>Apply <code>@register_guardrail("{name}")</code> decorator</li>
+          <li>Configure in <code>gateway_config.yaml</code></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer style="text-align:center; padding:40px 20px; border-top:1px solid var(--border); color:var(--text-muted); font-size:0.82rem;">
+  <p>PyGate AI Gateway v1.0.0 &mdash; Production-grade, OpenAI-compatible AI Gateway Proxy</p>
+  <p style="margin-top:4px;">Python 3.12 &middot; FastAPI &middot; Async-First &middot; Plugin Architecture &middot; Config-Driven</p>
+</footer>
+
+</body>
+</html>
