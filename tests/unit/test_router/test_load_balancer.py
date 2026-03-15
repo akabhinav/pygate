@@ -54,26 +54,30 @@ class TestSelectDeployment:
         first = await lb.select_deployment("gpt-4o", RoutingStrategy.ROUND_ROBIN)
         second = await lb.select_deployment("gpt-4o", RoutingStrategy.ROUND_ROBIN)
         # Should alternate between d1 and d2 (d3 is unhealthy)
-        assert {first, second} == {d1, d2}
+        healthy = [d1, d2]
+        assert first in healthy
+        assert second in healthy
+        assert first is not second
 
     @pytest.mark.asyncio
     async def test_random_selects_only_healthy(self, registry_with_deployments):
         registry, d1, d2, d3 = registry_with_deployments
         lb = LoadBalancer(registry)
-        selections = set()
+        selections = []
         for _ in range(20):
             selected = await lb.select_deployment("gpt-4o", RoutingStrategy.RANDOM)
-            selections.add(selected)
+            selections.append(selected)
         # Should never select d3 (unhealthy)
-        assert d3 not in selections
-        assert selections.issubset({d1, d2})
+        for s in selections:
+            assert s is not d3
+            assert s is d1 or s is d2
 
     @pytest.mark.asyncio
     async def test_weighted_returns_healthy(self, registry_with_deployments):
         registry, d1, d2, d3 = registry_with_deployments
         lb = LoadBalancer(registry)
         selected = await lb.select_deployment("gpt-4o", RoutingStrategy.WEIGHTED)
-        assert selected in {d1, d2}
+        assert selected is d1 or selected is d2
 
     @pytest.mark.asyncio
     async def test_no_healthy_deployment_raises(self):
